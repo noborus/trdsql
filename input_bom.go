@@ -8,7 +8,8 @@ import (
 
 // utf8BOM is the UTF-8 byte order mark (EF BB BF).
 // Go's encoding/csv, like the rest of the standard library, keeps it as data,
-// so a file written by a BOM-emitting editor gets it glued to the first field.
+// so a file written by a BOM-emitting editor gets it glued to the first field
+// or to the start of the document.
 var utf8BOM = []byte{0xEF, 0xBB, 0xBF}
 
 // skipBOM returns a reader that drops a UTF-8 byte order mark at the very start

@@ -229,6 +229,8 @@ func InRowNumber(t bool) ReadOpt {
 
 // NewReader returns a Reader interface
 // depending on the file to be imported.
+// A UTF-8 byte order mark at the start of the input is ignored for every
+// format, since it is an encoding marker and not part of the data.
 func NewReader(reader io.Reader, readOpts *ReadOpts) (Reader, error) {
 	if reader == nil {
 		return nil, ErrNoReader
@@ -238,7 +240,7 @@ func NewReader(reader io.Reader, readOpts *ReadOpts) (Reader, error) {
 		return nil, ErrUnknownFormat
 	}
 
-	return readerFunc(reader, readOpts)
+	return readerFunc(skipBOM(reader), readOpts)
 }
 
 func skipRead(r Reader, skipNum int) {

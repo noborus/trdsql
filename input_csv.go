@@ -22,7 +22,7 @@ type CSVReader struct {
 // NewCSVReader returns a CSVReader configured with input options.
 func NewCSVReader(reader io.Reader, opts *ReadOpts) (*CSVReader, error) {
 	r := &CSVReader{}
-	r.reader = csv.NewReader(skipBOM(reader))
+	r.reader = csv.NewReader(reader)
 	r.reader.LazyQuotes = true
 	r.reader.FieldsPerRecord = -1 // no check count
 
