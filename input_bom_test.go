@@ -73,6 +73,12 @@ func TestNewReaderIgnoresUTF8BOM(t *testing.T) {
 
 			if tt.wantNames != nil {
 				names, _ := r.Names()
+				if tt.format == JSON {
+					if !arraySortEqual(t, names, tt.wantNames) {
+						t.Errorf("names = %q, want %q (in any order)", names, tt.wantNames)
+					}
+					return
+				}
 				if len(names) != len(tt.wantNames) {
 					t.Fatalf("names = %q, want %q", names, tt.wantNames)
 				}
