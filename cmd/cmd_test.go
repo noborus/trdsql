@@ -404,6 +404,11 @@ func Test_optsCommand(t *testing.T) {
 			want: "trdsql -ih -ir 2",
 		},
 		{
+			name: "testFileWithEquals",
+			args: []string{"trdsql", "-a=test.csv", "-ih"},
+			want: "trdsql -ih",
+		},
+		{
 			name: "testStdin",
 			args: []string{"trdsql", "-ih", "-a", "-"},
 			want: "trdsql -ih",
