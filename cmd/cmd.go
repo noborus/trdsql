@@ -418,12 +418,10 @@ func optsCommand(opts *trdsql.AnalyzeOpts, args []string) *trdsql.AnalyzeOpts {
 			omitFlag = false
 			continue
 		}
-		if arg == "-a" || arg == "-A" {
-			omitFlag = true
-			continue
-		}
-		if arg == "-ijq" {
-			omitFlag = true
+		name, _, hasValue := strings.Cut(arg, "=")
+		switch name {
+		case "-a", "--a", "-A", "--A", "-ijq", "--ijq":
+			omitFlag = !hasValue
 			continue
 		}
 		if len(arg) <= 1 || arg[0] != '-' {
