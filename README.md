@@ -97,6 +97,11 @@ go 1.25 or higher.
 
 Download binary from the [releases](https://github.com/noborus/trdsql/releases) page(Linux/Windows/macOS).
 
+On x86-64 Linux, if the regular `linux_amd64.zip` binary fails to start
+with a `GLIBC_… not found` error, use the `linux_old_amd64.zip` asset
+from the same release when available. The latter build targets older glibc
+versions.
+
 ###  1.3. <a name='homebrew'></a>Homebrew
 
 ```console
