@@ -132,6 +132,8 @@ func Test_examples(t *testing.T) {
 				"SELECT id, name FROM test WHERE id = '1'",
 				"SELECT id, count(id) FROM test GROUP BY id",
 				"SELECT id, name FROM test ORDER BY id LIMIT 10",
+				"CREATE TABLE imported_data AS SELECT id, name FROM test",
+				"INSERT INTO imported_data (id, name) SELECT id, name FROM test",
 			},
 		},
 	}

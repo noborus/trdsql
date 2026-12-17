@@ -102,6 +102,10 @@ func Analyze(fileName string, opts *AnalyzeOpts, readOpts *ReadOpts) error {
 	for _, query := range queries {
 		fmt.Fprintf(w, "%s %s\n", opts.Command, `"`+query+`"`)
 	}
+	if opts.Detail {
+		fmt.Fprintln(w, "\nFor import examples, use a persistent database (for SQLite, add -dsn import.sqlite).",
+			"INSERT INTO requires an existing destination table.")
+	}
 	return nil
 }
 
@@ -197,15 +201,19 @@ func getResults(reader Reader, colNum int) [][]string {
 }
 
 func examples(tableName string, names []string, results []string) []string {
-	queries := []string{
+	columns := strings.Join(names, ", ")
+	// #nosec G201
+	selectSQL := fmt.Sprintf("SELECT %s FROM %s", columns, tableName)
+
+	return []string{
+		selectSQL,
 		// #nosec G201
-		fmt.Sprintf("SELECT %s FROM %s", strings.Join(names, ", "), tableName),
-		// #nosec G201
-		fmt.Sprintf("SELECT %s FROM %s WHERE %s = '%s'", strings.Join(names, ", "), tableName, names[0], results[0]),
+		fmt.Sprintf("SELECT %s FROM %s WHERE %s = '%s'", columns, tableName, names[0], results[0]),
 		// #nosec G201
 		fmt.Sprintf("SELECT %s, count(%s) FROM %s GROUP BY %s", names[0], names[0], tableName, names[0]),
 		// #nosec G201
-		fmt.Sprintf("SELECT %s FROM %s ORDER BY %s LIMIT 10", strings.Join(names, ", "), tableName, names[0]),
+		fmt.Sprintf("SELECT %s FROM %s ORDER BY %s LIMIT 10", columns, tableName, names[0]),
+		"CREATE TABLE imported_data AS " + selectSQL,
+		"INSERT INTO imported_data (" + columns + ") " + selectSQL,
 	}
-	return queries
 }
