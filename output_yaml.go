@@ -2,6 +2,7 @@ package trdsql
 
 import (
 	"encoding/hex"
+	"encoding/json"
 	"unicode/utf8"
 
 	"github.com/goccy/go-yaml"
@@ -46,7 +47,7 @@ func compatibleYAML(v any, needNULL bool, outNULL string) any {
 	var yl any
 	switch t := v.(type) {
 	case []byte:
-		if err := yaml.Unmarshal(t, &yl); err == nil {
+		if json.Valid(t) && yaml.Unmarshal(t, &yl) == nil {
 			return yl
 		}
 		if ok := utf8.Valid(t); ok {
@@ -55,7 +56,7 @@ func compatibleYAML(v any, needNULL bool, outNULL string) any {
 		return `\x` + hex.EncodeToString(t)
 	case string:
 		y := []byte(t)
-		if err := yaml.Unmarshal(y, &yl); err == nil {
+		if json.Valid(y) && yaml.Unmarshal(y, &yl) == nil {
 			return yl
 		}
 		return v
