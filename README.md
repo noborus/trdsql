@@ -1121,6 +1121,10 @@ trdsql -db sdb -ih "SELECT id, \`name\` FROM testdata/header.csv"
 trdsql -db sdb -ih "SELECT id, \`name\` FROM testdata/header.csv WHERE id = '1'"
 trdsql -db sdb -ih "SELECT id, count(id) FROM testdata/header.csv GROUP BY id"
 trdsql -db sdb -ih "SELECT id, \`name\` FROM testdata/header.csv ORDER BY id LIMIT 10"
+trdsql -db sdb -ih "CREATE TABLE imported_data AS SELECT id, \`name\` FROM testdata/header.csv"
+trdsql -db sdb -ih "INSERT INTO imported_data (id, \`name\`) SELECT id, \`name\` FROM testdata/header.csv"
+
+For import examples, use a persistent database (for SQLite, add -dsn import.sqlite). INSERT INTO requires an existing destination table.
 ```
 
 Other options(-id,-ih,-ir,-is,icsv,iltsv,-ijson,-itbln...) are available.
@@ -1128,6 +1132,9 @@ Other options(-id,-ih,-ir,-is,icsv,iltsv,-ijson,-itbln...) are available.
 ```console
 trdsql -ih -a testdata/header.csv
 ```
+
+Use a file-backed SQLite database for imports, for example by adding `-dsn import.sqlite`.
+The examples create a new table or append to an existing table; analysis itself does not run either query.
 
 Similarly, with  ***-A filename*** option, only Examples (SQL) is output.
 
@@ -1137,6 +1144,8 @@ trdsql -ih "SELECT id, \`name\` FROM testdata/header.csv"
 trdsql -ih "SELECT id, \`name\` FROM testdata/header.csv WHERE id = '1'"
 trdsql -ih "SELECT id, count(id) FROM testdata/header.csv GROUP BY id"
 trdsql -ih "SELECT id, \`name\` FROM testdata/header.csv ORDER BY id LIMIT 10"
+trdsql -ih "CREATE TABLE imported_data AS SELECT id, \`name\` FROM testdata/header.csv"
+trdsql -ih "INSERT INTO imported_data (id, \`name\`) SELECT id, \`name\` FROM testdata/header.csv"
 ```
 
 ###  5.6. <a name='configuration'></a>Configuration
