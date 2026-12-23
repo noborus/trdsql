@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"slices"
 
 	"github.com/itchyny/gojq"
 )
@@ -215,6 +216,7 @@ func (r *JSONReader) objectRow(obj map[string]any) (map[string]any, []string, er
 		names = append(names, k)
 		row[k] = r.jsonString(v)
 	}
+	slices.Sort(names) // map iteration order is random
 	return row, names, nil
 }
 
