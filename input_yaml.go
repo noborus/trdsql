@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"slices"
 	"strings"
 
 	"github.com/goccy/go-yaml"
@@ -219,6 +220,7 @@ func (r *YAMLReader) objectRow(obj map[string]any) (map[string]any, []string, er
 		names = append(names, k)
 		row[k] = r.toString(v)
 	}
+	slices.Sort(names) // map iteration order is random
 	return row, names, nil
 }
 
