@@ -18,7 +18,7 @@ For usage as a library, please refer to the [godoc](https://pkg.go.dev/github.co
 
 <!-- vscode-markdown-toc -->
 * 1. [INSTALL](#install)
-  * 1.1. [go get](#go-get)
+  * 1.1. [go install](#go-install)
     * 1.1.1. [Requirements](#requirements)
   * 1.2. [Download binary](#download-binary)
   * 1.3. [Homebrew](#homebrew)
@@ -82,14 +82,17 @@ For usage as a library, please refer to the [godoc](https://pkg.go.dev/github.co
 
 ##  1. <a name='install'></a>INSTALL
 
-###  1.1. <a name='go-get'></a>go get
+###  1.1. <a name='go-install'></a><a name='go-get'></a>go install
+
+Install the latest release directly from the Go module, without cloning the repository.
+With cgo enabled, the build tag enables the same SQLite math functions as `make install`.
 
 ```console
-go get -d github.com/noborus/trdsql
-cd $GOPATH/src/github.com/noborus/trdsql
-make
-make install
+go install -tags sqlite_math_functions github.com/noborus/trdsql/cmd/trdsql@latest
 ```
+
+Go places the executable in `GOBIN`, which defaults to `$GOPATH/bin` (usually `$HOME/go/bin`).
+Add that directory to your `PATH` to run `trdsql`.
 
 ####  1.1.1. <a name='requirements'></a>Requirements
 
