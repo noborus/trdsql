@@ -38,7 +38,17 @@ func (w *TWWriter) PreWrite(columns []string, types []string) error {
 		w.writer.SetBorders(tablewriter.Border{Left: true, Top: false, Right: true, Bottom: false})
 		w.writer.SetCenterSeparator("|")
 	}
-	w.writer.SetHeader(columns)
+	header := columns
+	if w.markdown {
+		header = make([]string, len(columns))
+		for i, name := range columns {
+			header[i] = markdownEscaper.Replace(name)
+			if strings.ContainsAny(name, "\r\n") {
+				w.writer.SetAutoWrapText(false)
+			}
+		}
+	}
+	w.writer.SetHeader(header)
 	w.results = make([]string, len(columns))
 
 	return nil

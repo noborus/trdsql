@@ -42,3 +42,18 @@ func TestTWWriterMarkdownLongLineBreaks(t *testing.T) {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+func TestTWWriterMarkdownHeader(t *testing.T) {
+	columns := []string{"the first line of the name\nand the second line of it", "p|q"}
+	got := writeMarkdown(t, columns, []any{"1", "2"})
+	want := `| the first line of the name<br>and the second line of it | p\|q |
+|---------------------------------------------------------|------|
+|                                                       1 |    2 |
+`
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+	if columns[1] != "p|q" {
+		t.Errorf("column names were modified: %q", columns)
+	}
+}
