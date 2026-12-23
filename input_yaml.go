@@ -257,10 +257,6 @@ func (r *YAMLReader) toString(val any) any {
 			log.Printf("ERROR: YAMLString:%s", err)
 		}
 		str = yamlToStr(b)
-	case []byte:
-		str = yamlToStr(t)
-	case string:
-		str = yamlToStr([]byte(t))
 	default:
 		str = ValString(t)
 	}
