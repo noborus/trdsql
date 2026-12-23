@@ -6,6 +6,9 @@ import (
 	"github.com/olekukonko/tablewriter"
 )
 
+// markdownEscaper keeps a value inside one Markdown table cell.
+var markdownEscaper = strings.NewReplacer(`|`, `\|`, "\r\n", "<br>", "\n", "<br>", "\r", "<br>")
+
 // TWWriter renders rows as an ASCII/Markdown table.
 type TWWriter struct {
 	writeOpts *WriteOpts
@@ -46,7 +49,7 @@ func (w *TWWriter) WriteRow(values []any, columns []string) error {
 	for i, col := range values {
 		str := ValString(col)
 		if w.markdown {
-			str = strings.ReplaceAll(str, `|`, `\|`)
+			str = markdownEscaper.Replace(str)
 		}
 		if col == nil && w.needNULL {
 			str = w.outNULL
