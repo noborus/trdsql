@@ -21,6 +21,7 @@ import (
 type JSONReader struct {
 	reader    *json.Decoder
 	query     *gojq.Query
+	iter      gojq.Iter // results of query for the current jsonl line
 	already   map[string]bool
 	inNULL    string
 	preRead   []map[string]any
@@ -63,7 +64,12 @@ func NewJSONReader(reader io.Reader, opts *ReadOpts) (*JSONReader, error) {
 			if err := r.jqueryRun(top); err != nil {
 				return nil, err
 			}
-			return r, nil
+			if len(r.preRead) > 0 {
+				return r, nil
+			}
+			// The query gave no result. Read on to find the column names.
+			i--
+			continue
 		}
 
 		if err := r.readAhead(top); err != nil {
@@ -181,13 +187,13 @@ func (r *JSONReader) ReadRow(row []any) ([]any, error) {
 		return nil, io.EOF
 	}
 
+	if r.query != nil {
+		return r.jqueryRunJsonl(row)
+	}
+
 	var data any
 	if err := r.reader.Decode(&data); err != nil {
 		return nil, err
-	}
-
-	if r.query != nil {
-		return r.jqueryRunJsonl(row, data)
 	}
 	return r.rowParse(row, data), nil
 }
@@ -248,21 +254,28 @@ func (r *JSONReader) jqueryRun(top any) error {
 	return nil
 }
 
-// jqueryRunJsonl gojq.Run for rows of jsonl.
-func (r *JSONReader) jqueryRunJsonl(row []any, jsonRow any) ([]any, error) {
-	iter := r.query.Run(jsonRow)
+// jqueryRunJsonl returns the next result of gojq.Run for rows of jsonl.
+// One line can have any number of results, including none.
+func (r *JSONReader) jqueryRunJsonl(row []any) ([]any, error) {
 	for {
-		v, ok := iter.Next()
+		if r.iter == nil {
+			var data any
+			if err := r.reader.Decode(&data); err != nil {
+				return nil, err
+			}
+			r.iter = r.query.Run(data)
+		}
+		v, ok := r.iter.Next()
 		if !ok {
-			break
+			r.iter = nil
+			continue
 		}
 		if err, ok := v.(error); ok {
 			debug.Printf("%s gojq: %s", err.Error(), r.query)
 			continue
 		}
-		row = r.rowParse(row, v)
+		return r.rowParse(row, v), nil
 	}
-	return row, nil
 }
 
 // jsonString returns the string of the argument.

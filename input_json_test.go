@@ -1,6 +1,7 @@
 package trdsql
 
 import (
+	"errors"
 	"io"
 	"reflect"
 	"sort"
@@ -352,6 +353,54 @@ func TestNewJSONReaderWithNULL(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got.preRead, tt.want.preRead) {
 				t.Errorf("NewJSONReader() = %v, want %v", got.preRead, tt.want.preRead)
+			}
+		})
+	}
+}
+
+func TestJSONReader_ReadRowJQ(t *testing.T) {
+	const ids = `{"id":1}
+{"id":2}
+{"id":3}
+{"id":4}
+`
+	const arrays = `{"a":[{"x":1},{"x":2}]}
+{"a":[{"x":3},{"x":4}]}
+{"a":[]}
+{"b":1}
+{"a":[{"x":5}]}
+`
+	tests := []struct {
+		name  string
+		input string
+		query string
+		want  [][]any
+	}{
+		{name: "one result per line", input: ids, query: ".", want: [][]any{{"1"}, {"2"}, {"3"}, {"4"}}},
+		{name: "line without result", input: ids, query: "select(.id != 3)", want: [][]any{{"1"}, {"2"}, {"4"}}},
+		{name: "first lines without result", input: ids, query: "select(.id > 2)", want: [][]any{{"3"}, {"4"}}},
+		{name: "several results per line", input: arrays, query: ".a[]?", want: [][]any{{"1"}, {"2"}, {"3"}, {"4"}, {"5"}}},
+		{name: "error in a line", input: arrays, query: ".a[]", want: [][]any{{"1"}, {"2"}, {"3"}, {"4"}, {"5"}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r, err := NewJSONReader(strings.NewReader(tt.input), NewReadOpts(InJQ(tt.query)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := r.PreReadRow()
+			for {
+				row, err := r.ReadRow(make([]any, len(r.names)))
+				if errors.Is(err, io.EOF) {
+					break
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				got = append(got, row)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("rows = %v, want %v", got, tt.want)
 			}
 		})
 	}
