@@ -46,9 +46,12 @@ func (w *TWWriter) PreWrite(columns []string, types []string) error {
 
 // WriteRow appends one row to the table.
 func (w *TWWriter) WriteRow(values []any, columns []string) error {
+	wrap := !w.writeOpts.OutNoWrap
 	for i, col := range values {
 		str := ValString(col)
 		if w.markdown {
+			// Wrapping a multi-line value would add rows to the table.
+			wrap = wrap && !strings.ContainsAny(str, "\r\n")
 			str = markdownEscaper.Replace(str)
 		}
 		if col == nil && w.needNULL {
@@ -56,6 +59,7 @@ func (w *TWWriter) WriteRow(values []any, columns []string) error {
 		}
 		w.results[i] = str
 	}
+	w.writer.SetAutoWrapText(wrap)
 	w.writer.Append(w.results)
 	return nil
 }

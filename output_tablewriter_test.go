@@ -31,3 +31,14 @@ func TestTWWriterMarkdownLineBreaks(t *testing.T) {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+func TestTWWriterMarkdownLongLineBreaks(t *testing.T) {
+	got := writeMarkdown(t, []string{"a"}, []any{"the first line of the cell\nand the second line of it"})
+	want := `|                            a                            |
+|---------------------------------------------------------|
+| the first line of the cell<br>and the second line of it |
+`
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
