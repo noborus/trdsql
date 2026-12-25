@@ -2,6 +2,7 @@ package trdsql
 
 import (
 	"io"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -124,6 +125,53 @@ func TestGWReader_ReadRow(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("GWReader.ReadRow() = \n%#v, want \n%#v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestGWReader_shortInput(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+		opts  *ReadOpts
+		want  string
+	}{
+		{
+			name:  "header only",
+			input: "NAME   READY  AGE\n",
+			opts:  NewReadOpts(InFormat(WIDTH)),
+			want:  "",
+		},
+		{
+			name:  "fewer rows than preread",
+			input: "NAME   READY  AGE\npod-a  1/1    5d\npod-b  0/1    12h\n",
+			opts:  NewReadOpts(InFormat(WIDTH), InPreRead(100)),
+			want:  "pod-a,1/1,5d\npod-b,0/1,12h\n",
+		},
+		{
+			name:  "fewer rows than limit",
+			input: "NAME   READY  AGE\npod-a  1/1    5d\npod-b  0/1    12h\n",
+			opts:  NewReadOpts(InFormat(WIDTH), InPreRead(3), InLimitRead(true)),
+			want:  "pod-a,1/1,5d\npod-b,0/1,12h\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fileName := filepath.Join(t.TempDir(), "pods.txt")
+			if err := os.WriteFile(fileName, []byte(tt.input), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			var out strings.Builder
+			trd := NewTRDSQL(
+				&ReadFormat{ReadOpts: tt.opts},
+				NewExporter(NewWriter(OutStream(&out))),
+			)
+			if err := trd.Exec("SELECT * FROM `" + fileName + "`"); err != nil {
+				t.Fatal(err)
+			}
+			if got := out.String(); got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
 			}
 		})
 	}
