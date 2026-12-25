@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"log"
 	"strings"
+	"unicode"
 
 	"github.com/noborus/sqlss"
 )
@@ -88,9 +89,17 @@ func (e *WriteFormat) exportContext(ctx context.Context, db *DB, query string) e
 		}
 	}()
 
-	// No data is not output for multiple queries.
-	if e.multi && len(e.columns) == 0 {
-		return nil
+	if len(e.columns) == 0 {
+		// A statement without columns, such as WITH ... INSERT in SQLite, runs when it is stepped.
+		if db.isSQLite() {
+			for rows.Next() {
+			}
+			return rows.Err()
+		}
+		// No data is not output for multiple queries.
+		if e.multi {
+			return nil
+		}
 	}
 
 	columnTypes, err := rows.ColumnTypes()
@@ -138,11 +147,44 @@ func (e *WriteFormat) write(ctx context.Context, rows *sql.Rows) error {
 	return e.Writer.PostWrite()
 }
 
-// isExecContext returns true if the query is not a SELECT statement.
+// isExecContext returns true if the query is not a statement that can return rows.
 // Queries that return no rows in SQlite should use ExecContext and therefore return true.
 func (db *DB) isExecContext(query string) bool {
-	if db.driver == "sqlite3" || db.driver == "sqlite" {
-		return !strings.HasPrefix(strings.ToUpper(query), "SELECT")
+	if db.isSQLite() {
+		switch firstKeyword(query) {
+		case "SELECT", "WITH", "VALUES", "EXPLAIN", "PRAGMA":
+			return false
+		}
+		return true
 	}
 	return false
+}
+
+// isSQLite returns true if the driver is one of the standard SQLite drivers.
+func (db *DB) isSQLite() bool {
+	return db.driver == "sqlite3" || db.driver == "sqlite"
+}
+
+// firstKeyword returns the first word of the query in upper case,
+// skipping leading spaces and comments.
+func firstKeyword(query string) string {
+	for {
+		query = strings.TrimSpace(query)
+		end := ""
+		switch {
+		case strings.HasPrefix(query, "--"):
+			end = "\n"
+		case strings.HasPrefix(query, "/*"):
+			end = "*/"
+		default:
+			n := strings.IndexFunc(query, func(r rune) bool {
+				return !unicode.IsLetter(r)
+			})
+			if n >= 0 {
+				query = query[:n]
+			}
+			return strings.ToUpper(query)
+		}
+		_, query, _ = strings.Cut(query, end)
+	}
 }
