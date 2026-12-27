@@ -49,6 +49,35 @@ func TestNewTextReader(t *testing.T) {
 	}
 }
 
+func TestTextReaderNULL(t *testing.T) {
+	tests := []struct {
+		name string
+		opts *ReadOpts
+		want []any
+	}{
+		{"default", NewReadOpts(), []any{"NA", "", "NA ", "NA"}},
+		{"empty", NewReadOpts(InNeedNULL(true), InNULL("")), []any{"NA", nil, "NA ", "NA"}},
+		{"custom", NewReadOpts(InNeedNULL(true), InNULL("NA")), []any{nil, "", "NA ", nil}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r, err := NewTextReader(strings.NewReader("NA\r\n\nNA \nNA"), tt.opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for i, want := range tt.want {
+				row, err := r.ReadRow(nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !reflect.DeepEqual(row, []any{want}) {
+					t.Errorf("row %d = %#v, want %#v", i+1, row, []any{want})
+				}
+			}
+		})
+	}
+}
+
 func TestTextReaderFile(t *testing.T) {
 	tests := []struct {
 		name     string

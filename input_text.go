@@ -9,9 +9,11 @@ import (
 // TextReader provides a reader for text format.
 // TextReader reads each line as a single text column without splitting.
 type TextReader struct {
-	reader *bufio.Reader
-	num    int
-	maxNum int
+	reader   *bufio.Reader
+	inNULL   string
+	num      int
+	maxNum   int
+	needNULL bool
 }
 
 // NewTextReader returns a new TextReader.
@@ -23,6 +25,9 @@ func NewTextReader(reader io.Reader, opts *ReadOpts) (*TextReader, error) {
 	if opts.InSkip > 0 {
 		skipRead(r, opts.InSkip)
 	}
+
+	r.needNULL = opts.InNeedNULL
+	r.inNULL = opts.InNULL
 
 	if opts.InLimitRead {
 		r.maxNum = opts.InPreRead
@@ -61,6 +66,10 @@ func (r *TextReader) ReadRow([]any) ([]any, error) {
 			continue
 		}
 		r.num++
-		return []any{builder.String()}, nil
+		row := []any{builder.String()}
+		if r.needNULL {
+			row[0] = replaceNULL(r.inNULL, row[0])
+		}
+		return row, nil
 	}
 }
