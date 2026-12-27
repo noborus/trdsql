@@ -129,7 +129,10 @@ func (r *LogfmtReader) readline() (string, error) {
 	for {
 		line, isPrefix, err := r.reader.ReadLine()
 		if err != nil {
-			return "", err
+			// The last line can end exactly at the end of the buffer.
+			if !errors.Is(err, io.EOF) || builder.Len() == 0 {
+				return "", err
+			}
 		}
 		builder.Write(line)
 		if isPrefix {
