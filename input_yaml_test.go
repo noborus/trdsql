@@ -96,6 +96,76 @@ func TestNewYAMLReader(t *testing.T) {
 			},
 			wantErr: false,
 		},
+		{
+			name: "testMultiLineString",
+			args: args{
+				reader: strings.NewReader(`
+- run: |
+    # build and test
+    go build ./...
+    go test ./...
+- run: >
+    folded
+    text
+- run: "first\nsecond"
+`),
+				opts: NewReadOpts(),
+			},
+			want: &YAMLReader{
+				names: []string{"run"},
+				preRead: []map[string]any{
+					{"run": "# build and test\ngo build ./...\ngo test ./..."},
+					{"run": "folded text"},
+					{"run": "first\nsecond"},
+				},
+			},
+			wantErr: false,
+		},
+		{
+			name: "testMultiLineStringLikeYAML",
+			args: args{
+				reader: strings.NewReader(`
+- |
+  level: debug
+  color: 010
+- |
+  - a
+  - b
+- |
+  {"x": 1,
+   "y": 2}
+- !!binary YTogMQpiOiAyCg==
+`),
+				opts: NewReadOpts(),
+			},
+			want: &YAMLReader{
+				names: []string{"c1"},
+				preRead: []map[string]any{
+					{"c1": "level: debug\ncolor: 010"},
+					{"c1": "- a\n- b"},
+					{"c1": "{\"x\": 1,\n \"y\": 2}"},
+					{"c1": "a: 1\nb: 2"},
+				},
+			},
+			wantErr: false,
+		},
+		{
+			name: "testNestedMultiLineString",
+			args: args{
+				reader: strings.NewReader(`
+data:
+  conf: |
+    level: debug
+    color: 010
+`),
+				opts: NewReadOpts(),
+			},
+			want: &YAMLReader{
+				names:   []string{"data"},
+				preRead: []map[string]any{{"data": `{"conf": "level: debug\ncolor: 010\n"}`}},
+			},
+			wantErr: false,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
