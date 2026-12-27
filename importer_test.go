@@ -334,6 +334,54 @@ func TestImportFile(t *testing.T) {
 	}
 }
 
+func TestImportFile_shareReadOpts(t *testing.T) {
+	tests := []struct {
+		name  string
+		first string
+		file  string
+	}{
+		{
+			name:  "testTSVBeforeCSV",
+			first: filepath.Join(dataDir, "test.tsv"),
+			file:  filepath.Join(dataDir, "test.csv"),
+		},
+		{
+			name:  "testJQBeforeJSON",
+			first: filepath.Join(dataDir, "test3.json") + "::.[].attribute",
+			file:  filepath.Join(dataDir, "test.json"),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			db := newDBTestSqlite3()
+			defer db.Disconnect()
+			var err error
+			db.Tx, err = db.Begin()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer db.Tx.Rollback()
+
+			opts := NewReadOpts()
+			if _, err := ImportFile(db, tt.first, opts); err != nil {
+				t.Fatal(err)
+			}
+			table, err := ImportFile(db, tt.file, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got string
+			query := "SELECT c1 || ',' || c2 FROM " + table + " WHERE c1 = '2'"
+			if err := db.Tx.QueryRow(query).Scan(&got); err != nil {
+				t.Fatal(err)
+			}
+			if got != "2,Melon" {
+				t.Errorf("second file = %v, want %v", got, "2,Melon")
+			}
+		})
+	}
+}
+
 func Test_guessFormat(t *testing.T) {
 	tests := []struct {
 		name      string

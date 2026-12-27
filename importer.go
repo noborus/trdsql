@@ -232,7 +232,10 @@ func ImportFile(db *DB, fileName string, readOpts *ReadOpts) (string, error) {
 // If the file is not found, it does not import and returns no error.
 // Wildcards can be passed as fileName.
 func ImportFileContext(ctx context.Context, db *DB, fileName string, readOpts *ReadOpts) (string, error) {
-	opts, fileName := GuessOpts(readOpts, fileName)
+	// The jq expression and the delimiter can be set per file,
+	// so use a copy to keep them away from the next file.
+	fileOpts := *readOpts
+	opts, fileName := GuessOpts(&fileOpts, fileName)
 	db.importCount++
 	file, err := importFileOpen(fileName)
 	if err != nil {
