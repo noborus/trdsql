@@ -405,3 +405,38 @@ func TestJSONReader_ReadRowJQ(t *testing.T) {
 		})
 	}
 }
+
+func TestJSONReader_KeepPreRead(t *testing.T) {
+	tests := []struct {
+		name    string
+		json    string
+		query   string
+		preRead int
+		want    [][]any
+	}{
+		{
+			name:    "jq returns several arrays",
+			json:    `[[{"a":1}],[{"a":2},{"a":3}]]`,
+			query:   ".[]",
+			preRead: 1,
+			want:    [][]any{{"1"}, {"2"}, {"3"}},
+		},
+		{
+			name:    "object before an array",
+			json:    `{"a":1} [{"a":2}]`,
+			preRead: 2,
+			want:    [][]any{{"1"}, {"2"}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r, err := NewJSONReader(strings.NewReader(tt.json), NewReadOpts(InJQ(tt.query), InPreRead(tt.preRead)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := r.PreReadRow(); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("JSONReader.PreReadRow() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
