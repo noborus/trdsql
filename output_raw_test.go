@@ -120,3 +120,22 @@ func TestRAWWriter_PreWrite(t *testing.T) {
 		})
 	}
 }
+
+func TestRAWWriter_CRLF(t *testing.T) {
+	out := new(bytes.Buffer)
+	w := NewRAWWriter(&WriteOpts{OutStream: out, OutDelimiter: ",", OutHeader: true, OutUseCRLF: true})
+	columns := []string{"h1", "h2"}
+	if err := w.PreWrite(columns, []string{"text", "text"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.WriteRow([]any{"v1", "v2"}, columns); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.PostWrite(); err != nil {
+		t.Fatal(err)
+	}
+	want := "h1,h2\r\nv1,v2\r\n"
+	if got := out.String(); got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

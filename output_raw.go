@@ -70,7 +70,8 @@ func (w *RAWWriter) WriteRow(values []any, _ []string) error {
 			return err
 		}
 	}
-	return w.writer.WriteByte('\n')
+	_, err := w.writer.WriteString(w.endLine)
+	return err
 }
 
 // PostWrite flushes the buffered output.
