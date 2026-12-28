@@ -148,8 +148,8 @@ func (r *LTSVReader) readline() (string, error) {
 		if isPrefix {
 			continue
 		}
-		str := strings.TrimSpace(builder.String())
-		if len(str) != 0 {
+		str := builder.String()
+		if strings.TrimSpace(str) != "" {
 			return str, nil
 		}
 		builder.Reset()
