@@ -2,6 +2,7 @@ package trdsql
 
 import (
 	"bufio"
+	"errors"
 	"io"
 	"strings"
 )
@@ -54,7 +55,10 @@ func (r *TextReader) ReadRow([]any) ([]any, error) {
 		}
 		line, isPrefix, err := r.reader.ReadLine()
 		if err != nil {
-			return []any{""}, err
+			// The last line can end exactly at the end of the buffer.
+			if !errors.Is(err, io.EOF) || builder.Len() == 0 {
+				return []any{""}, err
+			}
 		}
 		builder.Write(line)
 		if isPrefix {
