@@ -1,6 +1,7 @@
 package trdsql
 
 import (
+	"errors"
 	"io"
 	"path/filepath"
 	"reflect"
@@ -124,6 +125,49 @@ func TestGWReader_ReadRow(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("GWReader.ReadRow() = \n%#v, want \n%#v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestGWReader_shortInput(t *testing.T) {
+	pods := "NAME   READY  AGE\npod-a  1/1    5d\npod-b  0/1    12h\n"
+	tests := []struct {
+		name  string
+		input string
+		opts  *ReadOpts
+		want  [][]any
+	}{
+		{
+			name:  "header only",
+			input: "NAME   READY  AGE\n",
+			opts:  NewReadOpts(),
+			want:  [][]any{},
+		},
+		{
+			name:  "fewer rows than preread",
+			input: pods,
+			opts:  NewReadOpts(InPreRead(100)),
+			want:  [][]any{{"pod-a", "1/1", "5d"}, {"pod-b", "0/1", "12h"}},
+		},
+		{
+			name:  "fewer rows than limit",
+			input: pods,
+			opts:  NewReadOpts(InPreRead(3), InLimitRead(true)),
+			want:  [][]any{{"pod-a", "1/1", "5d"}, {"pod-b", "0/1", "12h"}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r, err := NewGWReader(strings.NewReader(tt.input), tt.opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := r.PreReadRow(); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("GWReader.PreReadRow() = %#v, want %#v", got, tt.want)
+			}
+			if _, err := r.ReadRow(make([]any, 3)); !errors.Is(err, io.EOF) {
+				t.Errorf("GWReader.ReadRow() error = %v, want %v", err, io.EOF)
 			}
 		})
 	}

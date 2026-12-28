@@ -77,19 +77,20 @@ func (r *GWReader) Types() ([]string, error) {
 
 // PreReadRow returns only columns that store preread rows.
 func (r *GWReader) PreReadRow() [][]any {
-	rows := make([][]any, r.preRead)
-	for n := 0; n < r.preRead; n++ {
+	rows := make([][]any, 0, r.preRead)
+	for range r.preRead {
 		record, err := r.reader.Read()
 		if err != nil {
 			return rows
 		}
-		rows[n] = make([]any, len(r.names))
-		for i := 0; i < len(r.names); i++ {
-			rows[n][i] = record[i]
+		row := make([]any, len(r.names))
+		for i := range row {
+			row[i] = record[i]
 			if r.needNULL {
-				rows[n][i] = replaceNULL(r.inNULL, rows[n][i])
+				row[i] = replaceNULL(r.inNULL, row[i])
 			}
 		}
+		rows = append(rows, row)
 	}
 	return rows
 }
