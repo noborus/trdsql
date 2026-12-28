@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
+	"math/big"
 	"strings"
 
 	"github.com/goccy/go-yaml"
@@ -83,7 +85,7 @@ func (r *YAMLReader) yamlParse(opts *ReadOpts) error {
 
 // jquery parses the top level of the YAML and stores it in preRead.
 func (r *YAMLReader) jquery(top any) error {
-	iter := r.query.Run(top)
+	iter := r.query.Run(jqValue(top))
 	for {
 		v, ok := iter.Next()
 		if !ok {
@@ -109,7 +111,7 @@ func (r *YAMLReader) jqueryNext(row []any) ([]any, error) {
 			if err := r.reader.Decode(&data); err != nil {
 				return nil, err
 			}
-			r.iter = r.query.Run(data)
+			r.iter = r.query.Run(jqValue(data))
 		}
 		v, ok := r.iter.Next()
 		if !ok {
@@ -122,6 +124,31 @@ func (r *YAMLReader) jqueryNext(row []any) ([]any, error) {
 		}
 		return r.rowParse(row, v), nil
 	}
+}
+
+// jqValue converts the integers decoded from YAML to the types that gojq accepts.
+func jqValue(val any) any {
+	switch t := val.(type) {
+	case uint64:
+		if t > math.MaxInt {
+			return new(big.Int).SetUint64(t)
+		}
+		return int(t)
+	case int64:
+		if t < math.MinInt || t > math.MaxInt {
+			return big.NewInt(t)
+		}
+		return int(t)
+	case []any:
+		for i, v := range t {
+			t[i] = jqValue(v)
+		}
+	case map[string]any:
+		for k, v := range t {
+			t[k] = jqValue(v)
+		}
+	}
+	return val
 }
 
 // Names returns column names.
@@ -286,7 +313,7 @@ func (r *YAMLReader) toString(val any) any {
 	case nil:
 		return nil
 	case map[string]any, []yaml.MapSlice, []any:
-		b, err := yaml.Marshal(val)
+		b, err := yaml.Marshal(yamlValue(val))
 		if err != nil {
 			log.Printf("ERROR: YAMLString:%s", err)
 		}
@@ -300,6 +327,30 @@ func (r *YAMLReader) toString(val any) any {
 		return replaceNULL(r.inNULL, str)
 	}
 	return str
+}
+
+// yamlValue returns val with each big.Int as uint64 if it fits.
+// yaml.Marshal writes a big.Int as a string.
+func yamlValue(val any) any {
+	switch t := val.(type) {
+	case *big.Int:
+		if t.IsUint64() {
+			return t.Uint64()
+		}
+	case []any:
+		list := make([]any, len(t))
+		for i, v := range t {
+			list[i] = yamlValue(v)
+		}
+		return list
+	case map[string]any:
+		obj := make(map[string]any, len(t))
+		for k, v := range t {
+			obj[k] = yamlValue(v)
+		}
+		return obj
+	}
+	return val
 }
 
 // yamlToStr converts marshalled YAML to string.

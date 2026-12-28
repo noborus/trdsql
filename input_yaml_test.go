@@ -239,3 +239,36 @@ a: [{x: 5}]
 		})
 	}
 }
+
+func TestYAMLReader_JQNumber(t *testing.T) {
+	const input = `- {id: 1, n: -3, f: 1.5, nest: {a: [10]}}
+- {id: 3, n: -4, f: 2.5, nest: {a: [20]}}
+- {id: 18446744073709551615, n: -9223372036854775808, f: 3.5, nest: {a: [30]}}
+`
+	tests := []struct {
+		name  string
+		query string
+		want  [][]any
+	}{
+		{name: "compare", query: ".[] | select(.id > 2 and .n > -5) | {id}", want: [][]any{{"3"}}},
+		{name: "equal", query: ".[] | select(.id == 1) | {n}", want: [][]any{{"-3"}}},
+		{name: "add", query: ".[] | {x: (.id + 1)}", want: [][]any{{"2"}, {"4"}, {"18446744073709551616"}}},
+		{name: "subtract", query: ".[] | {x: (.n - 1)}", want: [][]any{{"-4"}, {"-5"}, {"-9223372036854775809"}}},
+		{name: "nested", query: ".[] | {x: (.nest.a[0] * 2)}", want: [][]any{{"20"}, {"40"}, {"60"}}},
+		{name: "type", query: ".[0] | {x: (.id | type)}", want: [][]any{{"number"}}},
+		{name: "unchanged", query: ".[] | {f}", want: [][]any{{"1.5"}, {"2.5"}, {"3.5"}}},
+		{name: "large", query: ".[2] | {x: {id}}", want: [][]any{{`{"id": 18446744073709551615}`}}},
+		{name: "object", query: ".[] | {nest}", want: [][]any{{`{"a": [10]}`}, {`{"a": [20]}`}, {`{"a": [30]}`}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r, err := NewYAMLReader(strings.NewReader(input), NewReadOpts(InJQ(tt.query)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := r.PreReadRow(); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("rows = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
