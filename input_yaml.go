@@ -16,6 +16,7 @@ import (
 type YAMLReader struct {
 	reader    *yaml.Decoder
 	query     *gojq.Query
+	iter      gojq.Iter // results of query for the current document
 	already   map[string]bool
 	inNULL    string
 	preRead   []map[string]any
@@ -65,7 +66,12 @@ func (r *YAMLReader) yamlParse(opts *ReadOpts) error {
 			if err := r.jquery(top); err != nil {
 				return err
 			}
-			return nil
+			if len(r.preRead) > 0 {
+				return nil
+			}
+			// The query gave no result. Read on to find the column names.
+			i--
+			continue
 		}
 
 		if err := r.readAhead(top); err != nil {
@@ -92,6 +98,30 @@ func (r *YAMLReader) jquery(top any) error {
 		}
 	}
 	return nil
+}
+
+// jqueryNext returns the next result of the query for the remaining documents.
+// One document can have any number of results, including none.
+func (r *YAMLReader) jqueryNext(row []any) ([]any, error) {
+	for {
+		if r.iter == nil {
+			var data any
+			if err := r.reader.Decode(&data); err != nil {
+				return nil, err
+			}
+			r.iter = r.query.Run(data)
+		}
+		v, ok := r.iter.Next()
+		if !ok {
+			r.iter = nil
+			continue
+		}
+		if err, ok := v.(error); ok {
+			debug.Printf("%s gojq: %s", err.Error(), r.query)
+			continue
+		}
+		return r.rowParse(row, v), nil
+	}
 }
 
 // Names returns column names.
@@ -186,6 +216,10 @@ func (r *YAMLReader) PreReadRow() [][]any {
 func (r *YAMLReader) ReadRow(row []any) ([]any, error) {
 	if r.limitRead {
 		return nil, io.EOF
+	}
+
+	if r.query != nil {
+		return r.jqueryNext(row)
 	}
 
 	var data any
