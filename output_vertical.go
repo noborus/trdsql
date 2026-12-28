@@ -52,7 +52,7 @@ func (w *VFWriter) PreWrite(columns []string, types []string) error {
 func (w *VFWriter) WriteRow(values []any, columns []string) error {
 	w.count++
 	_, err := fmt.Fprintf(w.writer,
-		"---[ %d]%s\n", w.count, strings.Repeat("-", (w.termWidth-16)))
+		"---[ %d]%s\n", w.count, strings.Repeat("-", max(w.termWidth-16, 0)))
 	if err != nil {
 		debug.Printf("%s\n", err)
 	}
