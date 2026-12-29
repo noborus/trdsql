@@ -3,6 +3,7 @@ package trdsql
 import (
 	"io"
 	"log"
+	"strings"
 	"sync"
 )
 
@@ -69,7 +70,9 @@ var (
 func RegisterReaderFunc(ext string, readerFunc ReaderFunc) {
 	registerMux.Lock()
 	defer registerMux.Unlock()
-	extToFormat[ext] = extFormat
+	// guessFormat looks extensions up upper-cased and without the dot,
+	// so normalize the registered extension the same way.
+	extToFormat[strings.ToUpper(strings.TrimPrefix(ext, "."))] = extFormat
 	readerFuncs[extFormat] = readerFunc
 	extFormat++
 }

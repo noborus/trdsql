@@ -50,3 +50,22 @@ func TestReader_LongLastLine(t *testing.T) {
 		})
 	}
 }
+
+func TestRegisterReaderFunc_NormalizesExtension(t *testing.T) {
+	called := false
+	RegisterReaderFunc(".myext1815", func(reader io.Reader, opts *ReadOpts) (Reader, error) {
+		called = true
+		return NewTextReader(reader, opts)
+	})
+	if got := guessFormat("data.myext1815"); got == CSV {
+		t.Fatalf("guessFormat() = CSV, want the registered format")
+	}
+	opts := NewReadOpts()
+	opts.realFormat = guessFormat("data.MYEXT1815")
+	if _, err := NewReader(strings.NewReader("hello\n"), opts); err != nil {
+		t.Fatal(err)
+	}
+	if !called {
+		t.Error("registered reader func was not called")
+	}
+}
