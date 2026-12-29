@@ -243,7 +243,7 @@ trdsql -o[output format] -t [input filename]
 * `-oyaml` YAML format for output.
 * `-otbln` TBLN format for output.
 
-Or, [guess the output format by file name](#Guessbyoutputfilename).
+Or, [guess the output format by file name](#guess-by-output-file-name).
 
 ####  3.3.1. <a name='output-options'></a>Output options
 
