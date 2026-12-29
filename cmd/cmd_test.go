@@ -571,6 +571,60 @@ func TestCli_Run_Out(t *testing.T) {
 	}
 }
 
+func TestCli_Run_SkipLimitRead(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{
+			name: "CSV",
+			args: []string{"-is", "1", "-ilr", "1", "SELECT * FROM " + filepath.Join("..", "testdata", "test.csv")},
+			want: "2,Melon\n",
+		},
+		{
+			name: "CSV header",
+			args: []string{"-ih", "-is", "1", "-ilr", "1", "SELECT * FROM " + filepath.Join("..", "testdata", "header.csv")},
+			want: "2,Melon\n",
+		},
+		{
+			name: "LTSV",
+			args: []string{"-is", "1", "-ilr", "1", "SELECT * FROM " + filepath.Join("..", "testdata", "test.ltsv")},
+			want: "2,Melon,500\n",
+		},
+		{
+			name: "LOGFMT",
+			args: []string{"-is", "1", "-ilr", "1", "SELECT * FROM " + filepath.Join("..", "testdata", "test.logfmt")},
+			want: "2,Melon,500\n",
+		},
+		{
+			name: "WIDTH",
+			args: []string{"-iwidth", "-is", "3", "-ilr", "1", "SELECT count(*) FROM " + filepath.Join("..", "testdata", "dpkg.txt")},
+			want: "1\n",
+		},
+		{
+			name: "TEXT",
+			args: []string{"-itext", "-oraw", "-is", "1", "-ilr", "1", "SELECT * FROM " + filepath.Join("..", "testdata", "test.csv")},
+			want: "2,Melon\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			outStream, errStream := new(bytes.Buffer), new(bytes.Buffer)
+			cli := Cli{
+				OutStream: outStream,
+				ErrStream: errStream,
+			}
+			if got := cli.Run(append([]string{"trdsql"}, tt.args...)); got != 0 {
+				t.Fatalf("Run() = %v, want 0: %s", got, errStream)
+			}
+			if got := outStream.String(); got != tt.want {
+				t.Errorf("Run() output = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func Test_printDBList(t *testing.T) {
 	tests := []struct {
 		name string

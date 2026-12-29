@@ -77,6 +77,12 @@ func TestTextReaderFile(t *testing.T) {
 			opts:     &ReadOpts{InLimitRead: true, InPreRead: 1},
 			want:     []any{"1,Orange"},
 		},
+		{
+			name:     "test.csv4",
+			fileName: "test.csv",
+			opts:     &ReadOpts{InSkip: 1, InLimitRead: true, InPreRead: 1},
+			want:     []any{"2,Melon"},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
