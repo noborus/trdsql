@@ -114,8 +114,7 @@ func (r *JSONReader) readAhead(top any) error {
 	switch m := top.(type) {
 	case []any:
 		// []
-		r.preRead = make([]map[string]any, 0, len(m))
-		if r.reader.More() {
+		if r.reader.More() || (r.query == nil && len(r.preRead) > 0) {
 			pre, names, err := r.etcRow(m)
 			if err != nil {
 				return err
@@ -125,6 +124,9 @@ func (r *JSONReader) readAhead(top any) error {
 			return nil
 		}
 
+		if r.preRead == nil {
+			r.preRead = make([]map[string]any, 0, len(m))
+		}
 		for _, v := range m {
 			pre, names, err := r.topLevel(v)
 			if err != nil {

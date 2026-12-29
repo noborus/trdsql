@@ -405,3 +405,14 @@ func TestJSONReader_ReadRowJQ(t *testing.T) {
 		})
 	}
 }
+
+func TestJSONReaderPreReadJSONLArrays(t *testing.T) {
+	r, err := NewJSONReader(strings.NewReader("[1,2]\n[3,4]\n"), NewReadOpts(InPreRead(2)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := [][]any{{"[1,2]"}, {"[3,4]"}}
+	if got := r.PreReadRow(); !reflect.DeepEqual(got, want) {
+		t.Errorf("PreReadRow() = %v, want %v", got, want)
+	}
+}
