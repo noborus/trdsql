@@ -233,9 +233,6 @@ func (cli Cli) Run(args []string) int {
 	if inLimitRead > 0 {
 		limitRead = true
 		preRead = inLimitRead
-		if inSkip > 0 {
-			preRead += inSkip
-		}
 		if inHeader {
 			preRead++
 		}

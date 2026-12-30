@@ -23,6 +23,8 @@ func NewTextReader(reader io.Reader, opts *ReadOpts) (*TextReader, error) {
 
 	if opts.InSkip > 0 {
 		skipRead(r, opts.InSkip)
+		// The skipped lines do not count toward the limit.
+		r.num = 0
 	}
 
 	if opts.InLimitRead {
