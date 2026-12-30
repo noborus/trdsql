@@ -416,6 +416,21 @@ func globFileOpen(globName string) (*io.PipeReader, error) {
 	return pipeReader, nil
 }
 
+// lastByteWriter remembers the last byte written.
+type lastByteWriter struct {
+	io.Writer
+	last byte
+}
+
+// Write writes p to the underlying writer.
+func (w *lastByteWriter) Write(p []byte) (int, error) {
+	n, err := w.Writer.Write(p)
+	if n > 0 {
+		w.last = p[n-1]
+	}
+	return n, err
+}
+
 // copyFileOpen opens the file and copies it to the writer.
 func copyFileOpen(writer io.Writer, fileName string) error {
 	debug.Printf("Open: [%s]", fileName)
@@ -425,12 +440,16 @@ func copyFileOpen(writer io.Writer, fileName string) error {
 	}
 	r := uncompressedReader(file)
 
-	if _, err := io.Copy(writer, r); err != nil {
+	// Start with a line break so that nothing is added for an empty file.
+	w := &lastByteWriter{Writer: writer, last: '\n'}
+	if _, err := io.Copy(w, r); err != nil {
 		return err
 	}
 	// For if the file does not have a line break before EOF.
-	if _, err := writer.Write([]byte("\n")); err != nil {
-		return err
+	if w.last != '\n' {
+		if _, err := w.Write([]byte("\n")); err != nil {
+			return err
+		}
 	}
 	if err := file.Close(); err != nil {
 		return err
