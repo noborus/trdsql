@@ -72,6 +72,56 @@ func TestWildCard_Exec(t *testing.T) {
 	}
 }
 
+func TestWildCard_newline(t *testing.T) {
+	tests := []struct {
+		name   string
+		format Format
+		files  []string
+		want   string
+	}{
+		{
+			name:   "testTEXT",
+			format: TEXT,
+			files:  []string{"a\nb\n", "c\nd\n"},
+			want:   "a\nb\nc\nd\n",
+		},
+		{
+			name:   "testNoFinalNewline",
+			format: TEXT,
+			files:  []string{"a\nb", "", "c\n"},
+			want:   "a\nb\nc\n",
+		},
+		{
+			name:   "testWIDTH",
+			format: WIDTH,
+			files:  []string{"id   name\n1    foo\n", "2    bar\n"},
+			want:   "1,foo\n2,bar\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			for i, content := range tt.files {
+				fileName := filepath.Join(dir, strconv.Itoa(i)+".txt")
+				if err := os.WriteFile(fileName, []byte(content), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			outStream := new(bytes.Buffer)
+			trd := NewTRDSQL(
+				NewImporter(InFormat(tt.format)),
+				NewExporter(NewWriter(OutStream(outStream))),
+			)
+			if err := trd.Exec("SELECT * FROM `" + filepath.Join(dir, "*.txt") + "`"); err != nil {
+				t.Fatal(err)
+			}
+			if got := outStream.String(); got != tt.want {
+				t.Errorf("TRDSQL.Exec() result = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestTRDSQL_Exec(t *testing.T) {
 	tests := []struct {
 		name     string
