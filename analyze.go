@@ -52,8 +52,11 @@ func Analyze(fileName string, opts *AnalyzeOpts, readOpts *ReadOpts) error {
 		return err
 	}
 	tableName := fileName
+	queryTable := quotedTable(fileName, opts.Quote)
 	if rOpts.InJQuery != "" {
 		tableName = fileName + "::" + rOpts.InJQuery
+		// The query cannot have quotes around a jq expression.
+		queryTable = shellEscape(tableName)
 	}
 
 	defer func() {
@@ -98,7 +101,7 @@ func Analyze(fileName string, opts *AnalyzeOpts, readOpts *ReadOpts) error {
 	if len(results) == 0 {
 		return nil
 	}
-	queries := examples(tableName, names, results[0])
+	queries := examples(queryTable, names, results[0])
 	for _, query := range queries {
 		fmt.Fprintf(w, "%s %s\n", opts.Command, `"`+query+`"`)
 	}
@@ -172,7 +175,8 @@ func quoteNames(names []string, quote string) []string {
 	return qnames
 }
 
-var noQuoteRegexp = regexp.MustCompile(`^[a-z0-9_]+$`)
+// A name that starts with a digit must be quoted, or SQL reads it as a number.
+var noQuoteRegexp = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
 
 func quoted(name string, quote string) string {
 	if noQuoteRegexp.MatchString(name) {
@@ -181,7 +185,26 @@ func quoted(name string, quote string) string {
 			return name
 		}
 	}
-	return quote + name + quote
+	return quote + shellEscape(name) + quote
+}
+
+// quotedTable quotes the file name only if it cannot be used as is in a query.
+func quotedTable(name string, quote string) string {
+	if strings.ContainsAny(name, " \t\r\n,;=()'\"`") {
+		return quote + shellEscape(name) + quote
+	}
+	return shellEscape(name)
+}
+
+var shellEscaper = strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`, "`", "\\`")
+
+// shellEscape escapes s for use in the double-quoted query of an example.
+func shellEscape(s string) string {
+	// Other backslashes, as in C:\temp, are not special to the shell.
+	if !strings.ContainsAny(s, "\"$`") && !strings.HasSuffix(s, `\`) {
+		return s
+	}
+	return shellEscaper.Replace(s)
 }
 
 func getResults(reader Reader, colNum int) [][]string {
@@ -197,11 +220,12 @@ func getResults(reader Reader, colNum int) [][]string {
 }
 
 func examples(tableName string, names []string, results []string) []string {
+	value := shellEscape(strings.ReplaceAll(results[0], "'", "''"))
 	queries := []string{
 		// #nosec G201
 		fmt.Sprintf("SELECT %s FROM %s", strings.Join(names, ", "), tableName),
 		// #nosec G201
-		fmt.Sprintf("SELECT %s FROM %s WHERE %s = '%s'", strings.Join(names, ", "), tableName, names[0], results[0]),
+		fmt.Sprintf("SELECT %s FROM %s WHERE %s = '%s'", strings.Join(names, ", "), tableName, names[0], value),
 		// #nosec G201
 		fmt.Sprintf("SELECT %s, count(%s) FROM %s GROUP BY %s", names[0], names[0], tableName, names[0]),
 		// #nosec G201
