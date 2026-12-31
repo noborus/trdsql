@@ -86,17 +86,12 @@ func (w *CSVWriter) WriteRow(values []any, _ []string) error {
 
 func (w *CSVWriter) writeColumn(column any) error {
 	if column == nil {
-		var err error
 		if w.needNULL {
-			_, err = w.writer.WriteString(w.outNULL)
-		} else {
-			_, err = w.writer.WriteString("")
+			return w.writeColumnString(w.outNULL)
 		}
-		return err
+		return nil
 	}
-
-	str := ValString(column)
-	return w.writeColumnString(str)
+	return w.writeColumnString(ValString(column))
 }
 
 func (w *CSVWriter) writeColumnString(column string) error {

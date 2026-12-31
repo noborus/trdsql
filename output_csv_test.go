@@ -107,3 +107,31 @@ func TestCSVWriter_PreWrite(t *testing.T) {
 		})
 	}
 }
+
+func TestCSVWriter_NULLReplacement(t *testing.T) {
+	for _, tt := range []struct {
+		name        string
+		replacement string
+		allQuotes   bool
+		want        string
+	}{
+		{"delimiter", "not,available", false, "a,\"not,available\",b\n"},
+		{"quotes and newline", "say \"no\"\nmore", false, "a,\"say \"\"no\"\"\nmore\",b\n"},
+		{"quote all", "NA", true, "\"a\",\"NA\",\"b\"\n"},
+		{"plain", "NA", false, "a,NA,b\n"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			w := NewWriter(OutStream(&buf), OutNeedNULL(true), OutNULL(tt.replacement), OutAllQuotes(tt.allQuotes))
+			if err := w.WriteRow([]any{"a", nil, "b"}, nil); err != nil {
+				t.Fatal(err)
+			}
+			if err := w.PostWrite(); err != nil {
+				t.Fatal(err)
+			}
+			if got := buf.String(); got != tt.want {
+				t.Errorf("output = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
