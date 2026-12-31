@@ -297,7 +297,7 @@ Multiple queries can be executed by separating them with a semicolon.
 Update queries must be followed by a SELECT statement.
 
 ```console
-$ trdsql "UPDATE SET c2='banana' WHERE c3='1';SELECT * FROM test.csv"
+$ trdsql "UPDATE test.csv SET c2='banana' WHERE c1='3';SELECT * FROM test.csv"
 1,Orange
 2,Melon
 3,banana
@@ -1064,7 +1064,7 @@ $ trdsql -driver postgres -dsn "dbname=test" "SELECT t.c1,t.c2,c.name FROM test.
 To create a table from a file, use "CREATE TABLE ... AS SELECT...".
 
 ```console
-trdsql -driver postgres -dns "dbname=test" "CREATE TABLE fruits (id, name) AS SELECT c1::int, c2 FROM fruits.csv "
+trdsql -driver postgres -dsn "dbname=test" "CREATE TABLE fruits (id, name) AS SELECT c1::int, c2 FROM fruits.csv "
 ```
 
 ```console
