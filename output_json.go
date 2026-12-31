@@ -1,6 +1,7 @@
 package trdsql
 
 import (
+	"bytes"
 	"encoding/hex"
 	"encoding/json"
 	"unicode/utf8"
@@ -68,20 +69,19 @@ func compatibleJSON(v any, needNULL bool, outNULL string) any {
 	}
 }
 
-// isJSON returns true if the byte array is JSON.
+// isJSON reports whether s is a JSON array or object.
 func isJSON(s []byte) bool {
+	s = bytes.TrimLeft(s, " \t\r\n")
 	if len(s) == 0 {
 		return false
 	}
 
-	// Except for JSONArray or JSONObject
-	if s[0] != '[' && s[0] != '{' {
+	switch s[0] {
+	case '[', '{':
+		return json.Valid(s)
+	default:
 		return false
 	}
-
-	var js any
-	err := json.Unmarshal(s, &js)
-	return err == nil
 }
 
 // PostWrite writes buffered rows as JSON.
