@@ -146,6 +146,24 @@ func TestTRDSQL_Exec(t *testing.T) {
 			wantErr:  false,
 		},
 		{
+			name:     "testMultiDocumentYAML",
+			sqlQuery: "SELECT id FROM " + filepath.Join(dataDir, "multi.yaml"),
+			want:     "1\n2\n3\n",
+			wantErr:  false,
+		},
+		{
+			name:     "testMultiDocumentYAMLJQ",
+			sqlQuery: "SELECT name,price FROM " + filepath.Join(dataDir, "multi.yaml::.item"),
+			want:     "Orange,50\nMelon,500\nApple,100\n",
+			wantErr:  false,
+		},
+		{
+			name:     "testMultiDocumentYAMLJQSelect",
+			sqlQuery: "SELECT name FROM " + filepath.Join(dataDir, "multi.yaml::\"select(.item.price > 50) | .item\""),
+			want:     "Melon\nApple\n",
+			wantErr:  false,
+		},
+		{
 			name:     "testJoin",
 			sqlQuery: "SELECT j.c1,j.c2,c.c1,c.c2 FROM " + filepath.Join(dataDir, "test.json") + " AS j LEFT JOIN " + filepath.Join(dataDir, "test.csv") + " AS c ON (j.c1 = c.c1)",
 			want:     "1,Orange,1,Orange\n2,Melon,2,Melon\n3,Apple,3,Apple\n",
