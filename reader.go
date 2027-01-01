@@ -66,6 +66,8 @@ var (
 	registerMux = &sync.Mutex{}
 )
 
+// RegisterReaderFunc registers readerFunc for the file extension ext.
+// Specify ext in uppercase without a leading dot, such as "FOO" for .foo files.
 func RegisterReaderFunc(ext string, readerFunc ReaderFunc) {
 	registerMux.Lock()
 	defer registerMux.Unlock()
