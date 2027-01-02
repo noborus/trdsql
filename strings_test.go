@@ -1,6 +1,7 @@
 package trdsql
 
 import (
+	"math"
 	"reflect"
 	"testing"
 	"time"
@@ -34,6 +35,41 @@ func TestValString(t *testing.T) {
 			name: "testByteHex",
 			args: args{v: []byte("\xf3\xf2\xff")},
 			want: "\\xf3f2ff",
+		},
+		{
+			name: "testFloat",
+			args: args{v: 12345678.9},
+			want: "12345678.9",
+		},
+		{
+			name: "testFloatNegative",
+			args: args{v: -2500000.0},
+			want: "-2500000",
+		},
+		{
+			name: "testFloatSmall",
+			args: args{v: 0.00001},
+			want: "0.00001",
+		},
+		{
+			name: "testFloatZero",
+			args: args{v: 0.0},
+			want: "0",
+		},
+		{
+			name: "testFloatLarge",
+			args: args{v: 1e21},
+			want: "1e+21",
+		},
+		{
+			name: "testFloatInf",
+			args: args{v: math.Inf(1)},
+			want: "+Inf",
+		},
+		{
+			name: "testFloat32",
+			args: args{v: float32(1234567.9)},
+			want: "1234567.9",
 		},
 		{
 			name: "testNil",
