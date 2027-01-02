@@ -53,6 +53,7 @@ For usage as a library, please refer to the [godoc](https://pkg.go.dev/github.co
     * 4.10.1. [jq expression](#jq-expression)
   * 4.11. [JSONL(NDJSON)](#jsonl(ndjson))
   * 4.12. [YAML](#yaml)
+    * 4.12.1. [Multiple YAML documents](#multiple-yaml-documents)
   * 4.13. [TBLN](#tbln)
   * 4.14. [WIDTH](#width)
   * 4.15. [TEXT](#text)
@@ -222,7 +223,7 @@ trdsql -o[output format] -t [input filename]
 
 * `-ih` the first line is interpreted as column names(CSV only).
 * `-id` **character** field delimiter for input(default ",")(CSV only).
-* `-ijq` **string** jq expression string for input(JSON/JSONL only).
+* `-ijq` **string** jq expression string for input(JSON/JSONL/YAML only).
 * `-ilr` **int** limited number of rows to read.
 * `-inull` **string** value(string) to convert to null on input.
 * `-inum` add row number column.
@@ -779,6 +780,51 @@ $ trdsql -ojson "SELECT * FROM sample2.yaml::.b.e"
 - name: sam
   value: 4%
 ```
+
+####  4.12.1. <a name='multiple-yaml-documents'></a>Multiple YAML documents
+
+A YAML file can contain several documents separated by `---`. They are read one after another, like the lines of [JSONL](#jsonl(ndjson)).
+
+multi.yaml
+
+```yaml
+id: 1
+item:
+  name: Orange
+  price: 50
+---
+id: 2
+item:
+  name: Melon
+  price: 500
+---
+id: 3
+item:
+  name: Apple
+  price: 100
+```
+
+The `jq` expression is applied to each document.
+
+```console
+$ trdsql -ocsv -oh "SELECT name,price FROM multi.yaml::.item"
+name,price
+Orange,50
+Melon,500
+Apple,100
+```
+
+A document can give any number of rows, including none.
+
+```console
+$ trdsql -ocsv -oh "SELECT name,price FROM multi.yaml::'select(.item.price > 50) | .item'"
+name,price
+Melon,500
+Apple,100
+```
+
+The column names come from the first document, or with a `jq` expression, from the first document that gives a result.
+Without a `jq` expression, `-ir` reads more documents to find them.
 
 ###  4.13. <a name='tbln'></a>TBLN
 

@@ -1,0 +1,14 @@
+id: 1
+item:
+  name: Orange
+  price: 50
+---
+id: 2
+item:
+  name: Melon
+  price: 500
+---
+id: 3
+item:
+  name: Apple
+  price: 100
